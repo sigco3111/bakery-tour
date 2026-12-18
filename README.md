@@ -1,50 +1,107 @@
-# Bakery Tour
+# 메종 르뱅 · 파리 빵집 투어
 
-An interactive 3D walk through **Maison Levain**, a fictional Paris bakery:
-- a photoreal dollhouse of the bakery with the roof off, with five live switches (lights, ovens, street lamps, fresh bread, front door);
-- click a room and the roof drops on, the camera swoops to the street and walks you in at eye level;
-- walk between five stops with W/S or the scroll wheel, look around by dragging or with A/D, follow yourself on a minimap or lift up into a top-down plan;
-- tap dots on real products to fill a box with croissants.
+**[한글판 열기](https://sigco3111.github.io/bakery-tour/)** · [원작 저장소](https://github.com/Motionsites-AI/bakery-tour) · [원작 README](README.en.md)
 
-One HTML file with inline CSS and JavaScript (WebGL, no framework, no build step). The full site, all its pictures and clips, and the prompt that builds it are in this repository.
+메종 르뱅(Maison Levain)은 파리의 가상 빵집입니다. 지붕을 들어 올린 듯한 전경에서 실내 불을 끄고, 창가로 들어가고, 진열대에서 크루아상을 골라 보세요. MotionSites의 **Bakery Tour**를 한국어로 옮긴 브라우저 체험입니다. 빵 상자는 시연용으로, 실제 주문이나 결제는 일어나지 않습니다.
 
-<p><img src="docs/cover.jpg" width="820" alt="Bakery Tour: isometric dollhouse of the Maison Levain bakery with the roof off"></p>
+![메종 르뱅의 빵집 전경. 입구, 진열대, 창가, 반죽실, 오븐으로 이동할 수 있고 스위치 다섯 개가 보인다.](docs/ko-overview.jpg)
 
-▶ [See it live on MotionSites](https://motionsites.ai/design/bakery-tour)
+## 둘러보는 법
 
-## Run it
+| 하고 싶은 일 | 조작 |
+| --- | --- |
+| 빵집 전체 보기 | 상단의 **3D 보기** 또는 왼쪽 위 **메종 르뱅**을 누릅니다. |
+| 방으로 이동 | 전경이나 평면도의 장소 이름을 누르거나 하단에서 **입구 · 진열대 · 창가 · 반죽실 · 오븐**을 고릅니다. **걷기**는 마지막으로 본 장소를 다시 엽니다. |
+| PC에서 걷고 둘러보기 | `W`·`S` 또는 위·아래 화살표와 스크롤 휠로 앞뒤로 이동합니다. `A`·`D`, 좌우 화살표 또는 드래그로 시점을 바꿉니다. |
+| 휴대폰에서 둘러보기 | 화면을 드래그해 시점을 옮기고, 아래의 장소 버튼을 탭해 이동합니다. 상품 표시가 화면 밖에 있으면 좌우로 둘러보세요. |
+| 위치 확인 | 실내 오른쪽 위 미니맵에서 위치와 방향을 확인합니다. 미니맵 또는 **평면도**를 누르면 위에서 본 전체 구조가 열립니다. |
+| 빵 담기 | 상품 위의 동그란 점에서 **상자에 담기**를 누릅니다. 오른쪽 위 **빵 상자**에서 수량과 합계를 확인할 수 있습니다. |
+| 닫거나 돌아가기 | PC에서 `Esc`는 빵 상자, 열린 상품 카드, 빵집 전경 순으로 동작합니다. |
 
-```bash
-git clone https://github.com/Motionsites-AI/bakery-tour.git
+## 실제 실행 화면
+
+| 빵집 평면도 | 진열대 상품 카드 |
+| --- | --- |
+| ![빵집을 위에서 본 한국어 평면도](docs/ko-plan.jpg) | ![진열대의 크루아상 설명과 €3.20 가격, 상자에 담기 버튼](docs/ko-counter.jpg) |
+
+<details>
+<summary>390px 모바일 화면</summary>
+
+<img src="docs/ko-mobile.jpg" width="320" alt="모바일 진열대 화면의 크루아상 팝업, 미니맵과 장소 버튼">
+
+</details>
+
+## 구현된 시스템 상세
+
+### 1. 세 가지 보기와 일곱 장면
+
+- 화면은 **평면도, 빵집 전경, 입구, 진열대, 창가, 반죽실, 오븐**의 일곱 노드로 이어집니다. 전경과 평면도의 위치 핀은 같은 장소를 가리킵니다.
+- 전경에서 장소를 고르면 거리의 입구를 거쳐 눈높이 장면으로 이동합니다. 실내를 걷다가 평면도를 열거나 원하는 장소를 바로 선택할 수도 있습니다.
+- 실내의 각 장면은 넉넉한 여백이 있는 이미지로 구성됩니다. 드래그하거나 방향 키를 누르면 그 이미지 안에서 시야가 이동합니다. 실제 3D 공간에서 자유롭게 모든 방향으로 이동하는 방식은 아닙니다.
+
+### 2. 빵집 스위치
+
+- 전경에서는 **실내 조명, 오븐, 가로등, 갓 구운 빵, 출입문** 다섯 상태를 바꿀 수 있습니다. 실내 장면에는 해당 장면에서 바꿀 수 있는 것만 표시됩니다.
+- 출입문을 지나는 경계에서는 문이 자동으로 열립니다. 진열대의 **갓 구운 빵**을 끄면 상품을 둘러볼 수 있지만 상자 담기 버튼은 비활성화됩니다.
+- 이 값은 현재 페이지의 상태입니다. 새로고침하면 기본 상태로 돌아갑니다.
+
+### 3. 상품 카드와 빵 상자
+
+- 장소마다 상품이나 공간 이야기를 여는 핀이 있습니다. 크루아상, 바게트처럼 가격이 있는 상품은 상자에 담을 수 있고, 개점 시간이나 반죽실 설명에는 담기 버튼이 없습니다.
+- 같은 이름의 상품은 한 항목으로 합쳐집니다. 예를 들어 크루아상 두 개를 담으면 `€3.20 × 2 = €6.40`입니다. 수량을 0으로 줄이면 해당 항목이 사라집니다.
+- **오전 7시 예약 체험**은 상자를 비우고 완료 안내를 보여줍니다. 서버에 주문을 보내거나 결제 정보를 받지 않습니다. 상자 내용은 새로고침 후 남지 않습니다.
+
+### 4. 미니맵과 접근성
+
+- 실내 미니맵은 평면도 이미지 위에 현재 위치와 시야 표시를 겹칩니다. 방 사이를 이동할 때도 카메라 방향에 따라 표시가 바뀝니다.
+- 한국어 화면 제목, 스위치 이름, 수량 버튼 설명을 화면 낭독기에 전달합니다. 미니맵은 실내 화면에서 키보드로 열 수 있습니다.
+- 모바일에서는 하단에 장소와 스위치를 배치하고, 상품 카드가 화면 좌우로 잘리지 않도록 이동시킵니다. 움직이는 상품 핀은 터치 입력을 직접 처리합니다.
+
+## 기술 상세
+
+| 구성 | 구현 |
+| --- | --- |
+| 앱과 렌더러 | `index.html` 하나에 HTML, CSS, JavaScript, WebGL 셰이더를 포함합니다. 프레임워크와 빌드 단계는 없습니다. |
+| 장면 데이터 | `C.nodes`에 장소 설명, 기본 이미지, 효과 이미지와 핀 좌표를 둡니다. `C.clips`와 `C.warp`는 구간 영상과 각 구간의 프레임 보정을 정의합니다. |
+| 조명·문 합성 | 프래그먼트 셰이더에서 기본 사진 위에 상태별 텍스처를 합성합니다. 가로등과 오븐은 기본 사진에 대한 밝기 비율을 섞고, 출입문과 빵은 위치 마스크 안팎에서 각각 다른 사진을 사용합니다. |
+| 카메라 | 원본의 가로 16:9 좌표계에서 창 크기에 맞춰 크롭과 시야 중심을 계산합니다. 네비게이션 핀의 화면 좌표도 같은 카메라 계산을 따릅니다. |
+| 영상 처리 | 구간 MP4 6개. Web Worker가 MP4Box.js 0.5.2로 분리하고 WebCodecs `VideoDecoder`로 디코딩합니다. `OffscreenCanvas`에서 JPEG 프레임을 만들고 렌더러가 앞뒤 프레임을 보간합니다. |
+| 메모리 | 원본은 동시에 최대 두 개의 영상 작업을 실행합니다. 이동 중에는 현재 프레임 주변의 디코딩된 비트맵 최대 40개와 GPU 텍스처 6개를 재사용합니다. |
+| 정지 장면 대체 | 모션 감소 설정이 켜져 있거나 WebCodecs·OffscreenCanvas가 없으면 정지 장면으로 이동합니다. 영상 디코딩 실패가 감지된 구간도 정지 장면으로 넘어갑니다. |
+| 상대 경로 | 사진, 영상, 글꼴과 MP4Box를 저장소에 둡니다. Blob 워커에는 문서 주소에서 계산된 절대 URL을 넘겨 GitHub Pages의 프로젝트 하위 경로에서도 같은 파일을 읽도록 했습니다. |
+| 한글 글꼴 | 원본 라틴 서체를 유지하고, 한국어 UI에 필요한 글자만 Noto Sans KR에서 골라 자체 WOFF 파일에 넣었습니다. 실행 중 외부 글꼴 서버가 필요하지 않습니다. |
+
+### 소스 구조
+
+```text
+index.html                     장면 데이터, HTML UI, CSS, WebGL, 워커
+assets/                        원본 WebP 사진(900/1920/3072px)과 MP4 클립
+  levain-kr.woff               한글 UI 글꼴 서브셋
+  mp4box.min.js                MP4 구간을 읽는 라이브러리
+  *.LICENSE / *.OFL.txt        번들 의존성 라이선스
+docs/                          원작 표지와 한글판 실제 실행 캡처
+README.en.md                   상류 저장소의 영문 README
+PROMPT.md                      원작의 제작 문서 (영문)
+```
+
+## 로컬에서 실행
+
+```sh
+git clone https://github.com/sigco3111/bakery-tour.git
 cd bakery-tour
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. It needs a local server (not a double-clicked file), because the clips are read frame by frame.
+[http://localhost:8000](http://localhost:8000)에 접속하세요. `index.html`을 더블클릭해서 여는 대신 HTTP 서버를 사용해야 워커가 사진과 영상을 읽을 수 있습니다. 첫 로딩에서는 이미지와 구간 영상의 다운로드 및 디코딩에 시간이 걸릴 수 있습니다.
 
-## Build your own with an agent
+### 확인한 범위
 
-Open Claude Code, Codex or Cursor in an empty folder and say:
+- Chromium의 PC 창과 390px 터치 화면에서 기본 전경, 다섯 스위치, 평면도와 실내 미니맵, 진열대와 오븐 이동, 크루아상 추가, 수량 변경, 데모 예약 완료를 확인했습니다.
+- 모션 감소 모드에서 정지 장면으로 이동하는 것을 확인했습니다. PC의 일반 모드에서는 전경에서 입구까지 이어지는 영상 130프레임이 모두 디코딩되고 실제로 재생되는 것을 확인했습니다. 실기기 Safari는 확인하지 않았습니다.
 
-> Read https://github.com/Motionsites-AI/bakery-tour/blob/main/PROMPT.md and follow it.
+## 출처 및 라이선스
 
-Swap in your own shop, rooms and photos and you get the same tour of your place.
-
-## What's inside
-
-| | |
-|---|---|
-| `index.html` | The finished site |
-| `PROMPT.md` | The prompt that builds it, with every size, colour, timing and asset spelled out |
-| `assets/` | Room photos as WebP in 3072, 1920 and 900 px widths, and the walk-in clips (MP4) |
-| `docs/cover.jpg` | The picture above |
-
-The only outside script is [mp4box.js](https://github.com/gpac/mp4box.js) 0.5.2, loaded from unpkg inside a worker.
-
-## More like this
-
-Bakery Tour is one of 1,000+ prompts, 3D sites and templates on [MotionSites](https://motionsites.ai).
-
-## License
-
-MIT, code and pictures included.
+- 원작: [MotionSites / Bakery Tour](https://github.com/Motionsites-AI/bakery-tour) · [원작 데모](https://motionsites.ai/design/bakery-tour)
+- 원작 소스와 제공 사진: [MIT License](LICENSE). 원작 제목, 사진·영상, 저작권 고지를 유지했습니다.
+- MP4Box.js 0.5.2: [프로젝트](https://github.com/gpac/mp4box.js) · [번들 라이선스](assets/mp4box.LICENSE)
+- 한글 글꼴: [Noto Sans KR](https://fonts.google.com/noto/specimen/Noto+Sans+KR) 바탕의 Levain KR 부분 글꼴 · [SIL Open Font License 1.1](assets/noto-sans-kr.OFL.txt)

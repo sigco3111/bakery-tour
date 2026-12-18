@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Maison Levain: walk the bakery</title>
-<meta name="description" content="An interactive tour of a Paris bakery. Switch the lights, walk the rooms, fill a box.">
+<title>메종 르뱅 | 파리 빵집 투어</title>
+<meta name="description" content="파리의 가상 빵집을 3D로 둘러보세요. 스위치를 눌러 보고, 빵집 안을 걷고, 빵을 상자에 담을 수 있어요.">
 <style>
 /* latin */
 @font-face {
@@ -127,24 +127,36 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .qty button{width:40px;height:40px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+
+/* Korean UI: keep the original Latin type and add an offline Hangul subset. */
+@font-face{font-family:Levain KR;src:url(assets/levain-kr.woff) format('woff');font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+AC00-D7A3}
+html[lang="ko"] body{font-family:Figtree,Levain KR,system-ui,sans-serif;word-break:keep-all}
+html[lang="ko"] .d,html[lang="ko"] .l,html[lang="ko"] .tot{font-family:Archivo,Levain KR,system-ui,sans-serif}
+html[lang="ko"] .head h1{font-size:calc(58*var(--u));line-height:1.07;letter-spacing:-.06em}
+html[lang="ko"] .box h2{font-size:calc(32*var(--u));line-height:1.12;letter-spacing:-.05em}
+html[lang="ko"] .pop h3{line-height:1.1;letter-spacing:-.035em}
+.map img,.map svg{pointer-events:none}
+.pin button{touch-action:manipulation}
+@media(max-width:820px){html[lang="ko"] .head h1{font-size:clamp(27px,8.7vw,46px)}html[lang="ko"] .modes button{padding-inline:11px}.map{width:clamp(100px,31vw,132px)}.pin.open .pop{transform:translateX(var(--pop-shift,0px))}}
+@media(max-width:380px){html[lang="ko"] .head,html[lang="ko"] .walk .head{width:calc(100vw - 142px)}}
 </style>
 </head>
 <body>
-<canvas id="cv" aria-label="View of the bakery. Drag to look around." tabindex="0"></canvas>
+<canvas id="cv" aria-label="빵집 화면. 드래그하여 둘러보세요." tabindex="0"></canvas>
 <div class="shade"></div>
-<a class="ui logo d" style="text-decoration:none" href="#" id="logo">Maison Levain</a>
-<nav class="ui card modes l" aria-label="View"><button data-m="1">3D view</button><button data-m="walk">Walk</button><button data-m="0">Plan</button></nav>
-<button class="ui boxbtn l" id="boxbtn" aria-expanded="false">Your box<b id="cnt">0</b></button>
+<a class="ui logo d" style="text-decoration:none" href="#" id="logo">메종 르뱅</a>
+<nav class="ui card modes l" aria-label="보기 모드"><button data-m="1">3D 보기</button><button data-m="walk">걷기</button><button data-m="0">평면도</button></nav>
+<button class="ui boxbtn l" id="boxbtn" aria-expanded="false">빵 상자<b id="cnt">0</b></button>
 <header class="ui head" id="head" aria-live="polite"><h1 class="d"></h1><p></p></header>
-<div class="ui card panel" id="panel" role="group" aria-label="Bakery switches"></div>
-<div class="ui card map" id="map" title="Open the plan"></div>
+<div class="ui card panel" id="panel" role="group" aria-label="빵집 스위치"></div>
+<button class="ui card map" id="map" type="button" title="평면도 열기" aria-label="평면도 열기" tabindex="-1"></button>
 <div id="pins"></div>
 <div class="ui hint" id="hint" hidden><kbd>WASD</kbd><span></span></div>
-<nav class="ui card chips l" id="chips" aria-label="Rooms"></nav>
-<aside class="ui card box" id="box" aria-label="Your box"></aside>
-<div class="veil" id="veil"><div class="d">Maison Levain</div></div>
+<nav class="ui card chips l" id="chips" aria-label="둘러볼 곳"></nav>
+<aside class="ui card box" id="box" aria-label="빵 상자"></aside>
+<div class="veil" id="veil"><div class="d">메종 르뱅</div></div>
 <script>
-const C={"nodes": [{"name": "Plan", "title": "The plan", "text": "One door, four rooms. Pick a room and walk in.", "img": "assets/d9444395.png", "core": [0, 0, 1, 1], "fx": {}, "off": [-0.05, 0], "offm": [0, 0], "pins": [{"to": 2, "x": 0.481, "y": 0.835}, {"to": 3, "x": 0.59, "y": 0.655}, {"to": 4, "x": 0.35, "y": 0.655}, {"to": 5, "x": 0.385, "y": 0.275}, {"to": 6, "x": 0.635, "y": 0.33}]}, {"name": "Bakery", "title": "The bakery", "text": "Roof off, ovens on. Flip a switch, or pick a room and walk in.", "img": "assets/7f5b8a52.png", "core": [0, 0, 1, 1], "fx": {"light": "assets/e3745cd5.png", "oven": "assets/37ffd36f.png", "lamp": "assets/982a6a95.png", "shelf": "assets/7794d93a.png", "door": "assets/f92fc852.png", "lx": "assets/c6818ad7.png"}, "door": [0.365, 0.6, 0.44, 0.83], "off": [-0.045, 0.0], "offm": [0, 0.0], "pins": [{"to": 2, "x": 0.405, "y": 0.8}, {"to": 3, "x": 0.585, "y": 0.49}, {"to": 4, "x": 0.315, "y": 0.445}, {"to": 5, "x": 0.42, "y": 0.29}, {"to": 6, "x": 0.69, "y": 0.27}]}, {"name": "Front door", "title": "Front door", "text": "Ovens on at five, door open at seven. Closed on Mondays.", "img": "assets/51b620b8.png", "core": [0.15, 0.04126, 0.7, 0.9175], "fx": {"light": "assets/9faca571.png", "lamp": "assets/f686155d.png", "door": "assets/c72535f6.png", "lx": "assets/f1b31b83.png"}, "door": [-1, -1, 2, 2], "pins": [{"to": 3, "x": 0.4614285714285714, "y": 0.62}, {"x": 0.9143, "y": 0.5654, "t": "Open at seven", "p": "Tuesday to Sunday, 7:00 to 18:00. The lamp goes off when the door opens."}, {"x": 1.0786, "y": 0.827, "t": "The morning round", "p": "Two baskets of bread go out to the neighbours before eight."}]}, {"name": "Counter", "title": "Counter", "text": "Warm at seven, gone by noon. Tap a dot to fill your box.", "img": "assets/0d417cbb.png", "core": [0.15, 0.04126, 0.7, 0.9175], "fx": {"light": "assets/52d09a4d.png", "shelf": "assets/223e1481.png", "lx": "assets/d893d190.png"}, "pins": [{"x": 0.4, "y": 0.3093, "t": "Country loaf", "p": "Naturally leavened, with a dark crust and an open crumb.", "e": 6.5}, {"x": 0.65, "y": 0.4455, "t": "Croissant", "p": "Buttery, flaky and richly layered. Our signature.", "e": 3.2}, {"x": 0.7929, "y": 0.5763, "t": "Canelé", "p": "A caramelized shell and a soft, custardy centre.", "e": 3}, {"x": 0.7714, "y": 0.3637, "t": "Baguette", "p": "Crisp crust, creamy crumb, best before lunch.", "e": 2.8}, {"x": 1.0314, "y": 0.4455, "t": "Café crème", "p": "Rich espresso with steamed milk and light foam.", "e": 3.8}]}, {"name": "Window seat", "title": "Window seat", "text": "Grab it early. Stay until the last croissant is gone.", "img": "assets/e0573fc2.png", "core": [0.15, 0.04126, 0.7, 0.9175], "fx": {"light": "assets/92c5acb2.png"}, "pins": [{"x": 0.4857, "y": 0.6471, "t": "Coffee and croissant", "p": "One café crème, one warm croissant, one hour of nothing.", "e": 6.5}, {"x": -0.0286, "y": 0.6744, "t": "The long bench", "p": "Room for six, or for two and a newspaper."}, {"to": 5, "x": 0.8785714285714287, "y": 0.5}]}, {"name": "Dough room", "title": "Dough room", "text": "Three days of patience on one oak table.", "img": "assets/22452ba0.png", "core": [0.15, 0.04126, 0.7, 0.9175], "fx": {"light": "assets/3ccd6bd1.png", "oven": "assets/fcda6afa.png"}, "pins": [{"x": 0.5214, "y": 0.6417, "t": "72 hours", "p": "A long, cool rise gives the dough its flavour and its light texture."}, {"x": 0.0929, "y": 0.3529, "t": "Cane baskets", "p": "Each loaf rests overnight in its own basket. That leaves the rings on the crust."}, {"x": 0.9286, "y": 0.5, "t": "27 layers", "p": "Dough and butter, rolled and folded three times over."}, {"to": 6, "x": 0.5142857142857143, "y": 0.3}]}, {"name": "Ovens", "title": "Ovens", "text": "Three decks of stone. On at five, every morning.", "img": "assets/0ee18b8a.png", "core": [0.15, 0.04126, 0.7, 0.9175], "fx": {"light": "assets/f9c276cf.png", "oven": "assets/269d2d42.png", "shelf": "assets/0b94fd63.png", "lx": "assets/323e6e42.png"}, "pins": [{"x": 0.5, "y": 0.5708, "t": "212 °C", "p": "Hot stone below, steam for the first ten minutes, then a dry, dark finish."}, {"x": 0.0786, "y": 0.4564, "t": "Baguette", "p": "Straight off the rack, still crackling.", "e": 2.8}, {"x": 1.05, "y": 0.5926, "t": "Croissant", "p": "From the six o’clock tray. Mind the steam.", "e": 3.2}]}], "clips": ["assets/f8a21ef4.mp4", "assets/7e95259f.mp4", "assets/b1716cde.mp4", "assets/37f8b042.mp4", "assets/58d3d019.mp4", "assets/4b17baf4.mp4"], "warp": [[0.0, 0.0752, 0.1355, 0.1923, 0.2465, 0.2988, 0.3509, 0.4037, 0.4558, 0.507, 0.5584, 0.6109, 0.664, 0.7185, 0.7787, 0.8596, 1.0], [0.0, 0.0864, 0.1572, 0.2316, 0.3049, 0.3635, 0.415, 0.4637, 0.5114, 0.5587, 0.6061, 0.6539, 0.7027, 0.7532, 0.8074, 0.8697, 1.0], [0.0, 0.058, 0.1126, 0.1657, 0.2189, 0.2717, 0.3237, 0.3766, 0.4318, 0.4876, 0.5429, 0.6, 0.6596, 0.7196, 0.7832, 0.8607, 1.0], [0.0, 0.0679, 0.13, 0.1908, 0.2496, 0.3064, 0.363, 0.4199, 0.4757, 0.5312, 0.5882, 0.6454, 0.7024, 0.7619, 0.8255, 0.894, 1.0], [0.0, 0.0623, 0.1181, 0.1718, 0.2244, 0.2761, 0.3276, 0.3803, 0.4349, 0.4916, 0.5493, 0.6068, 0.6635, 0.7213, 0.7869, 0.8668, 1.0], [0.0, 0.0658, 0.124, 0.1803, 0.2353, 0.2884, 0.3416, 0.3963, 0.4511, 0.505, 0.5597, 0.617, 0.6757, 0.7362, 0.804, 0.8829, 1.0]], "fx": [{"id": "light", "name": "Lights"}, {"id": "oven", "name": "Ovens"}, {"id": "lamp", "name": "Street lamps"}, {"id": "shelf", "name": "Fresh bread"}, {"id": "door", "name": "Front door"}], "map": [0.133, 0.065, 0.734, 0.87], "path": [[1.3, 0.481, 0.93, 0], [2, 0.481, 0.87, 0], [2.5, 0.481, 0.8, 0], [3, 0.555, 0.735, 0], [3.35, 0.5, 0.7, -50], [3.7, 0.45, 0.62, -90], [4, 0.405, 0.6, -90], [4.5, 0.415, 0.5, 0], [5, 0.37, 0.455, 35], [5.5, 0.47, 0.385, 75], [6, 0.64, 0.365, 0]]};
+const C={"nodes": [{"name": "평면도", "title": "빵집 평면도", "text": "문 하나로 이어진 네 공간. 둘러볼 곳을 골라 보세요.", "img": "assets/d9444395.png", "core": [0, 0, 1, 1], "fx": {}, "off": [-0.05, 0], "offm": [0, 0], "pins": [{"to": 2, "x": 0.481, "y": 0.835}, {"to": 3, "x": 0.59, "y": 0.655}, {"to": 4, "x": 0.35, "y": 0.655}, {"to": 5, "x": 0.385, "y": 0.275}, {"to": 6, "x": 0.635, "y": 0.33}]}, {"name": "빵집", "title": "빵집 전경", "text": "지붕 아래를 들여다보세요. 스위치를 눌러 보거나 들어갈 곳을 골라 보세요.", "img": "assets/7f5b8a52.png", "core": [0, 0, 1, 1], "fx": {"light": "assets/e3745cd5.png", "oven": "assets/37ffd36f.png", "lamp": "assets/982a6a95.png", "shelf": "assets/7794d93a.png", "door": "assets/f92fc852.png", "lx": "assets/c6818ad7.png"}, "door": [0.365, 0.6, 0.44, 0.83], "off": [-0.045, 0.0], "offm": [0, 0.0], "pins": [{"to": 2, "x": 0.405, "y": 0.8}, {"to": 3, "x": 0.585, "y": 0.49}, {"to": 4, "x": 0.315, "y": 0.445}, {"to": 5, "x": 0.42, "y": 0.29}, {"to": 6, "x": 0.69, "y": 0.27}]}, {"name": "입구", "title": "빵집 입구", "text": "새벽 5시에 오븐을 켜고 오전 7시에 문을 엽니다. 월요일은 쉽니다.", "img": "assets/51b620b8.png", "core": [0.15, 0.04126, 0.7, 0.9175], "fx": {"light": "assets/9faca571.png", "lamp": "assets/f686155d.png", "door": "assets/c72535f6.png", "lx": "assets/f1b31b83.png"}, "door": [-1, -1, 2, 2], "pins": [{"to": 3, "x": 0.4614285714285714, "y": 0.62}, {"x": 0.9143, "y": 0.5654, "t": "오전 7시 개점", "p": "화요일~일요일, 오전 7시부터 오후 6시까지 열어요. 문을 열면 가로등이 꺼집니다."}, {"x": 1.0786, "y": 0.827, "t": "아침 배달", "p": "아침 8시 전에 빵 두 바구니를 이웃에게 가져다줘요."}]}, {"name": "진열대", "title": "빵 진열대", "text": "아침 7시에 갓 구운 빵은 정오면 동나요. 점을 눌러 상자에 담아 보세요.", "img": "assets/0d417cbb.png", "core": [0.15, 0.04126, 0.7, 0.9175], "fx": {"light": "assets/52d09a4d.png", "shelf": "assets/223e1481.png", "lx": "assets/d893d190.png"}, "pins": [{"x": 0.4, "y": 0.3093, "t": "시골빵", "p": "천연 발효로 만든 빵. 진한 색의 껍질 안에 기공이 큼직하게 나 있어요.", "e": 6.5}, {"x": 0.65, "y": 0.4455, "t": "크루아상", "p": "버터 향과 바삭한 결을 살린 이곳의 대표 메뉴.", "e": 3.2}, {"x": 0.7929, "y": 0.5763, "t": "카늘레", "p": "겉은 캐러멜처럼 바삭하고 속은 커스터드처럼 부드러워요.", "e": 3}, {"x": 0.7714, "y": 0.3637, "t": "바게트", "p": "겉은 바삭하고 속은 부드러워요. 점심 전에 먹으면 더 맛있어요.", "e": 2.8}, {"x": 1.0314, "y": 0.4455, "t": "카페 크렘", "p": "진한 에스프레소에 데운 우유와 가벼운 거품을 얹었어요.", "e": 3.8}]}, {"name": "창가", "title": "창가 자리", "text": "일찍 오면 앉을 수 있어요. 마지막 크루아상이 팔릴 때까지 머물러 보세요.", "img": "assets/e0573fc2.png", "core": [0.15, 0.04126, 0.7, 0.9175], "fx": {"light": "assets/92c5acb2.png"}, "pins": [{"x": 0.4857, "y": 0.6471, "t": "커피와 크루아상", "p": "카페 크렘 한 잔, 따뜻한 크루아상 하나, 아무것도 하지 않아도 되는 한 시간.", "e": 6.5}, {"x": -0.0286, "y": 0.6744, "t": "긴 벤치", "p": "여섯 명도, 신문을 펼친 두 명도 넉넉히 앉을 수 있어요."}, {"to": 5, "x": 0.8785714285714287, "y": 0.5}]}, {"name": "반죽실", "title": "반죽실", "text": "참나무 작업대 위에 사흘의 기다림이 담겨 있어요.", "img": "assets/22452ba0.png", "core": [0.15, 0.04126, 0.7, 0.9175], "fx": {"light": "assets/3ccd6bd1.png", "oven": "assets/fcda6afa.png"}, "pins": [{"x": 0.5214, "y": 0.6417, "t": "72시간", "p": "서늘한 곳에서 오래 발효해 반죽의 풍미와 가벼운 식감을 살립니다."}, {"x": 0.0929, "y": 0.3529, "t": "발효 바구니", "p": "빵 반죽은 각각의 바구니에서 하룻밤을 보내요. 껍질의 동그란 무늬가 그 자국이에요."}, {"x": 0.9286, "y": 0.5, "t": "27겹", "p": "반죽과 버터를 밀어 펴고 세 번 접어 얇은 층을 만듭니다."}, {"to": 6, "x": 0.5142857142857143, "y": 0.3}]}, {"name": "오븐", "title": "빵 굽는 곳", "text": "돌판이 세 단인 오븐을 매일 새벽 5시에 켭니다.", "img": "assets/0ee18b8a.png", "core": [0.15, 0.04126, 0.7, 0.9175], "fx": {"light": "assets/f9c276cf.png", "oven": "assets/269d2d42.png", "shelf": "assets/0b94fd63.png", "lx": "assets/323e6e42.png"}, "pins": [{"x": 0.5, "y": 0.5708, "t": "212°C", "p": "뜨거운 돌판에서 처음 10분은 증기를 넣고, 그 뒤에는 건조한 열로 껍질을 짙게 구워요."}, {"x": 0.0786, "y": 0.4564, "t": "바게트", "p": "갓 구워 꺼낸 바게트는 아직도 껍질이 바스락거려요.", "e": 2.8}, {"x": 1.05, "y": 0.5926, "t": "크루아상", "p": "아침 6시에 구운 크루아상이에요. 뜨거운 김을 조심하세요.", "e": 3.2}]}], "clips": ["assets/f8a21ef4.mp4", "assets/7e95259f.mp4", "assets/b1716cde.mp4", "assets/37f8b042.mp4", "assets/58d3d019.mp4", "assets/4b17baf4.mp4"], "warp": [[0.0, 0.0752, 0.1355, 0.1923, 0.2465, 0.2988, 0.3509, 0.4037, 0.4558, 0.507, 0.5584, 0.6109, 0.664, 0.7185, 0.7787, 0.8596, 1.0], [0.0, 0.0864, 0.1572, 0.2316, 0.3049, 0.3635, 0.415, 0.4637, 0.5114, 0.5587, 0.6061, 0.6539, 0.7027, 0.7532, 0.8074, 0.8697, 1.0], [0.0, 0.058, 0.1126, 0.1657, 0.2189, 0.2717, 0.3237, 0.3766, 0.4318, 0.4876, 0.5429, 0.6, 0.6596, 0.7196, 0.7832, 0.8607, 1.0], [0.0, 0.0679, 0.13, 0.1908, 0.2496, 0.3064, 0.363, 0.4199, 0.4757, 0.5312, 0.5882, 0.6454, 0.7024, 0.7619, 0.8255, 0.894, 1.0], [0.0, 0.0623, 0.1181, 0.1718, 0.2244, 0.2761, 0.3276, 0.3803, 0.4349, 0.4916, 0.5493, 0.6068, 0.6635, 0.7213, 0.7869, 0.8668, 1.0], [0.0, 0.0658, 0.124, 0.1803, 0.2353, 0.2884, 0.3416, 0.3963, 0.4511, 0.505, 0.5597, 0.617, 0.6757, 0.7362, 0.804, 0.8829, 1.0]], "fx": [{"id": "light", "name": "실내 조명"}, {"id": "oven", "name": "오븐"}, {"id": "lamp", "name": "가로등"}, {"id": "shelf", "name": "갓 구운 빵"}, {"id": "door", "name": "출입문"}], "map": [0.133, 0.065, 0.734, 0.87], "path": [[1.3, 0.481, 0.93, 0], [2, 0.481, 0.87, 0], [2.5, 0.481, 0.8, 0], [3, 0.555, 0.735, 0], [3.35, 0.5, 0.7, -50], [3.7, 0.45, 0.62, -90], [4, 0.405, 0.6, -90], [4.5, 0.415, 0.5, 0], [5, 0.37, 0.455, 35], [5.5, 0.47, 0.385, 75], [6, 0.64, 0.365, 0]]};
 const $=s=>document.querySelector(s),clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const small=Math.min(screen.width,screen.height)<700;
@@ -194,7 +206,7 @@ function pump(busy){if(!upq.length||(busy&&upq[0].n!==near()))return;const j=upq
 
 /* ---------- film: every clip decoded once in a worker, kept as small JPEG frames ---------- */
 const FW=small?1120:1600,FH=small?630:900;
-const WORK=`onmessage=async e=>{const{url,W,H}=e.data;try{importScripts('https://unpkg.com/mp4box@0.5.2/dist/mp4box.all.min.js');
+const WORK=`onmessage=async e=>{const{url,demux,W,H}=e.data;try{importScripts(demux);
 const buf=await(await fetch(url)).arrayBuffer();buf.fileStart=0;const f=MP4Box.createFile();let tr,desc;const sm=[];
 f.onReady=i=>{tr=i.videoTracks[0];const en=f.getTrackById(tr.id).mdia.minf.stbl.stsd.entries[0],bx=en.avcC||en.hvcC||en.av1C||en.vpcC;const s=new DataStream(undefined,0,DataStream.BIG_ENDIAN);bx.write(s);desc=new Uint8Array(s.buffer,8);f.setExtractionOptions(tr.id,null,{nbSamples:1e5});f.start()};
 f.onSamples=(a,b,s)=>sm.push(...s);f.appendBuffer(buf);f.flush();
@@ -210,7 +222,7 @@ const wurl=canFilm&&URL.createObjectURL(new Blob([WORK],{type:'text/javascript'}
 let running=0;const order=[1,2,3,4,5,0];
 function next(){if(!canFilm||running>=2)return;const i=order.find(i=>segs[i].st===0);if(i===undefined)return;const s=segs[i];s.st=1;running++;
   const w=new Worker(wurl);w.onmessage=e=>{const m=e.data;if(m.n)s.n=m.n;if(m.blob){s.fr[m.i]=m.blob;s.got++;dirty=true}if(m.done||m.err){if(m.err)console.warn('clip',i,m.err);s.st=m.done?2:3;w.terminate();running--;next()}};
-  w.postMessage({url:s.u,W:FW,H:FH});next()}
+  w.postMessage({url:new URL(s.u, location.href).href,demux:new URL('assets/mp4box.min.js', location.href).href,W:FW,H:FH});next()}
 const prio=i=>{const k=order.indexOf(i);if(k>0){order.splice(k,1);order.unshift(i)}};
 /* decoded bitmaps: small window around the playhead; textures: ring of 6 */
 const bmp=new Map(),ring=Array.from({length:6},()=>({k:'',t:newTex(),u:0}));let tick=0;
@@ -242,6 +254,7 @@ const toScreen=(v,x,y)=>[((x-v.cx)/v.sx+.5)*W,((y-v.cy)/v.sy+.5)*H];
 
 /* ---------- moving ---------- */
 function ready(a,b){const lo=Math.floor(Math.min(a,b)+1e-6),hi=Math.ceil(Math.max(a,b)-1e-6);for(let s=lo;s<hi;s++){const S=segs[s];if(S.st<2)return s}return -1}
+function failedFilm(a,b){return segs.slice(Math.floor(Math.min(a,b)+1e-6),Math.ceil(Math.max(a,b)-1e-6)).some(s=>s.st===3)}
 function go(n){n=clamp(n,0,LAST);if(tw&&tw.to===n)return;if(!tw&&Math.abs(pos-n)<.004)return;closePins();
   const d=Math.abs(n-pos);tw={from:pos,to:n,t:0,d:d<=1?Math.max(.9,3.5*Math.sqrt(d)):Math.min(6.5,2.1*d+.9),prep:0};vel=0;
   const lo=Math.floor(Math.min(pos,n)+1e-6),hi=Math.ceil(Math.max(pos,n)-1e-6);for(let s=hi-1;s>=lo;s--)prio(s);next();still(n,'base');
@@ -255,12 +268,12 @@ function step(dt){
   waiting=false;
   if(tw){moving=true;const off=Math.max(Math.abs(look.x),Math.abs(look.y),...C.fx.map(f=>wt[f.id]));look.tx=look.ty=0;
     const miss=canFilm?ready(pos,tw.to):-1;
-    if(miss>=0&&(tw.wait=(tw.wait||0)+dt)<25){waiting=miss;}
-    else if(!canFilm||miss>=0){pos=tw.to;tw=null}
+    if(miss>=0&&!failedFilm(pos,tw.to)&&(tw.wait=(tw.wait||0)+dt)<25){waiting=miss;}
+    else if(!canFilm||miss>=0||failedFilm(pos,tw.to)){pos=tw.to;tw=null}
     else if(off>.02&&tw.t===0&&tw.prep<.45){tw.prep+=dt}
     else{tw.t=Math.min(1,tw.t+dt/tw.d);const t=tw.t,e=t<.5?mix(2*t*t,smooth(t),.55):mix(1-2*(1-t)*(1-t),smooth(t),.55);pos=mix(tw.from,tw.to,e);if(tw.t>=1){pos=tw.to;tw=null}}
   }else if(Math.abs(vel)>.004){moving=true;const was=pos,np=clamp(pos+vel*dt,1,LAST);const miss=canFilm?ready(Math.floor(Math.min(pos,np)+1e-6),Math.ceil(Math.max(pos,np)-1e-6)):-1;
-    if(!canFilm){go(near()+Math.sign(vel));vel=0}
+    if(!canFilm||failedFilm(pos,np)){go(near()+Math.sign(vel));vel=0}
     else if(miss>=0&&segs[miss].st<2){waiting=miss;prio(miss);next()}
     else{pos=np;look.tx*=Math.exp(-dt*3);look.ty*=Math.exp(-dt*3);if((was-2.5)*(pos-2.5)<=0)set('door',true);
       const r=Math.round(pos);if(!walkKey&&Math.abs(pos-r)<.16&&Math.abs(pos-r)>.002&&Math.abs(vel)<.12)go(r);if(pos===was)vel=0}
@@ -302,17 +315,22 @@ function set(id,v){if(on[id]===v)return;on[id]=v;C.fx.find(f=>f.id===id).el.setA
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='walk'){if(pos<1.5||(tw&&tw.to<2))go(lastRoom)}else go(+m)});
 let lastRoom=2;$('#logo').onclick=e=>{e.preventDefault();go(1)};
 const euro=n=>'€'+n.toFixed(2),cart={};
+function pinAction(button, run){
+  let touch=0;
+  button.addEventListener('pointerup', e=>{if(e.pointerType==='touch'&&e.isPrimary){touch=performance.now();run()}});
+  button.onclick=e=>{if(!(e.detail&&performance.now()-touch<500))run()};
+}
 C.nodes.forEach((n,i)=>n.pins.forEach(p=>{const e=document.createElement('div');e.className='pin off';p.el=e;
-  if(p.to!==undefined){e.innerHTML=`<button class="tag l">${C.nodes[p.to].name}</button>`;e.firstChild.onclick=()=>go(p.to)}
-  else{e.innerHTML=`<button class="dot" aria-label="${p.t}"></button><div class="card pop"><h3 class="d">${p.t}</h3><p>${p.p}</p>${p.e?`<div class="row"><b>${euro(p.e)}</b><button class="cta l">Add to box</button></div>`:''}</div>`;
-    e.firstChild.onclick=()=>{const o=e.classList.contains('open');closePins();if(!o){e.classList.add('open');if(W<821)look.tx=p.x-.5}};
-    const c=e.querySelector('.cta');if(c){p.cta=c;c.onclick=()=>{cart[p.t]=cart[p.t]||{e:p.e,q:0};cart[p.t].q++;cartUI();const k=$('#cnt');k.classList.remove('hit');void k.offsetWidth;k.classList.add('hit');c.textContent='Added';setTimeout(()=>c.textContent=on.shelf?'Add to box':'Back at seven',900)}}}
+  if(p.to!==undefined){e.innerHTML=`<button class="tag l">${C.nodes[p.to].name}</button>`;pinAction(e.firstChild,()=>go(p.to))}
+  else{e.innerHTML=`<button class="dot" aria-label="${p.t}"></button><div class="card pop"><h3 class="d">${p.t}</h3><p>${p.p}</p>${p.e?`<div class="row"><b>${euro(p.e)}</b><button class="cta l">상자에 담기</button></div>`:''}</div>`;
+    pinAction(e.firstChild,()=>{const o=e.classList.contains('open');closePins();if(!o){e.classList.add('open');if(W<821)look.tx=p.x-.5}});
+    const c=e.querySelector('.cta');if(c){p.cta=c;c.onclick=()=>{cart[p.t]=cart[p.t]||{e:p.e,q:0};cart[p.t].q++;cartUI();const k=$('#cnt');k.classList.remove('hit');void k.offsetWidth;k.classList.add('hit');c.textContent='담았어요';setTimeout(()=>c.textContent=on.shelf?'상자에 담기':'오전 7시 판매 시작',900)}}}
   pinsEl.append(e)}));
-function stock(){C.nodes.forEach(n=>n.pins.forEach(p=>{if(p.cta){p.cta.disabled=!on.shelf;p.cta.textContent=on.shelf?'Add to box':'Back at seven'}}))}
+function stock(){C.nodes.forEach(n=>n.pins.forEach(p=>{if(p.cta){p.cta.disabled=!on.shelf;p.cta.textContent=on.shelf?'상자에 담기':'오전 7시 판매 시작'}}))}
 function closePins(){document.querySelectorAll('.pin.open').forEach(p=>p.classList.remove('open'))}
 let shown=-1;
 function placePins(v){const n=settled&&sharp>.9?nodeNow:-1;if(n!==shown){shown=n;C.nodes.forEach((N,i)=>N.pins.forEach(p=>p.el.classList.toggle('off',i!==n)))}
-  if(n<0)return;for(const p of C.nodes[n].pins){const[x,y]=toScreen(v,p.x,p.y);p.el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;if(p.to===undefined){p.el.classList.toggle('left',x>W*(W<821?.5:.62));p.el.classList.toggle('down',y<H*.36)}}}
+  if(n<0)return;for(const p of C.nodes[n].pins){const[x,y]=toScreen(v,p.x,p.y);p.el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;if(p.to===undefined){p.el.classList.toggle('left',x>W*(W<821?.5:.62));p.el.classList.toggle('down',y<H*.36);if(W<821){const pop=p.el.lastElementChild,half=pop.offsetWidth/2;p.el.style.setProperty('--pop-shift',(clamp(x,half+8,W-half-8)-x)+'px')}}}}
 /* minimap: the plan picture, with a dot that follows the film */
 const map=$('#map');{const[x,y,w,h]=C.map;map.innerHTML=`<img alt="" src="${img(C.nodes[0].img,900)}" style="width:${100/w}%;left:${-x/w*100}%;top:${-y/h*100}%"><svg viewBox="0 0 300 200"><g id="me"><path d="M0 0 L-26 -46 A53 53 0 0 1 26 -46Z" fill="#FBF4E2" opacity=".78"/><circle r="8.5" fill="#5A3418" stroke="#FBF4E2" stroke-width="3.5"/></g></svg>`;map.onclick=()=>go(0)}
 const me=$('#me');
@@ -320,20 +338,20 @@ function along(p){const P=C.path;let i=0;while(i<P.length-2&&P[i+1][0]<p)i++;con
 function placeMap(){if(pos<1.3)return;const[x,y,r]=along(pos),m=C.map;me.setAttribute('transform',`translate(${((x-m[0])/m[2]*300).toFixed(1)} ${((y-m[1])/m[3]*200).toFixed(1)}) rotate(${(r+look.x*110).toFixed(1)})`)}
 let hinted=0;
 function ui(){const r=tw?tw.to:near(),n=C.nodes[r],walk=pos>1.3;
-  if(mode!==(walk?'w':'m')){mode=walk?'w':'m';document.body.classList.toggle('walk',walk)}
+  if(mode!==(walk?'w':'m')){mode=walk?'w':'m';document.body.classList.toggle('walk',walk);map.tabIndex=walk?0:-1}
   if(r!==headNow){headNow=r;head.classList.remove('sw');void head.offsetWidth;head.firstChild.textContent=n.title;head.lastChild.textContent=n.text;head.classList.add('sw');
     if(r>1)lastRoom=r;C.nodes.forEach((N,i)=>N.chip&&N.chip.setAttribute('aria-current',i===r));
     if(W<821&&n.chip)chips.scrollTo({left:n.chip.offsetLeft-W/2+n.chip.offsetWidth/2,behavior:'smooth'});
     document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==='walk'?r>1:+b.dataset.m===r));
     C.fx.forEach(f=>f.el.hidden=!n.fx[f.id]);head.style.setProperty('--n',C.fx.filter(f=>n.fx[f.id]).length);panel.style.display=Object.keys(n.fx).length?'':'none'}
-  let h='';if(waiting!==false){const s=segs[waiting];h='Opening the way '+Math.round(100*(s.n?s.got/s.n:0))+'%'}else if(walk&&hinted<3)h=W<821?'Drag to look around':'to walk. Drag to look around.';
+  let h='';if(waiting!==false){const s=segs[waiting];h='이동 준비 중 '+Math.round(100*(s.n?s.got/s.n:0))+'%'}else if(walk&&hinted<3)h=W<821?'드래그하여 둘러보세요':'이동·시점 조작 / 드래그로 둘러보기';
   if(ui.h!==h){ui.h=h;hint.hidden=!h;if(h)hint.lastChild.textContent=h;hint.firstChild.style.display=waiting!==false||W<821?'none':''}}
 /* box */
 const box=$('#box'),bb=$('#boxbtn');
 function cartUI(done){const K=Object.keys(cart).filter(k=>cart[k].q>0),q=K.reduce((a,k)=>a+cart[k].q,0);$('#cnt').textContent=q;
-  if(done){box.innerHTML=`<h2 class="d">See you<br>at seven.</h2><p>Your box is set aside on the counter until 10:00. This is a demo, so nothing was ordered.</p>`;return}
-  box.innerHTML=K.length?`<h2 class="d">Your box</h2><ul>${K.map(k=>`<li><span>${k}</span><span class="qty"><button data-k="${k}" data-d="-1" aria-label="One less ${k}">−</button>${cart[k].q}<button data-k="${k}" data-d="1" aria-label="One more ${k}">+</button></span><span>${euro(cart[k].q*cart[k].e)}</span></li>`).join('')}</ul><div class="tot"><span>Total</span><span>${euro(K.reduce((a,k)=>a+cart[k].q*cart[k].e,0))}</span></div><button class="cta l" id="res">Set aside for 7:00</button>`
-   :`<h2 class="d">Still empty.</h2><p>Walk to the counter and tap a dot on anything that looks good.</p><br><button class="cta l" id="toc">Go to the counter</button>`;
+  if(done){box.innerHTML=`<h2 class="d">담기 체험 완료</h2><p>체험 속 빵 상자는 오전 10시까지 진열대에 보관돼요. 실제로 주문하거나 예약한 것은 아니에요.</p>`;return}
+  box.innerHTML=K.length?`<h2 class="d">빵 상자</h2><ul>${K.map(k=>`<li><span>${k}</span><span class="qty"><button data-k="${k}" data-d="-1" aria-label="${k} 한 개 빼기">−</button>${cart[k].q}<button data-k="${k}" data-d="1" aria-label="${k} 한 개 더하기">+</button></span><span>${euro(cart[k].q*cart[k].e)}</span></li>`).join('')}</ul><div class="tot"><span>합계</span><span>${euro(K.reduce((a,k)=>a+cart[k].q*cart[k].e,0))}</span></div><button class="cta l" id="res">오전 7시 예약 체험</button>`
+   :`<h2 class="d">상자가 비었어요</h2><p>진열대로 가서 마음에 드는 빵 위의 점을 눌러 보세요.</p><br><button class="cta l" id="toc">진열대로 가기</button>`;
   box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{cart[b.dataset.k].q+=+b.dataset.d;cartUI()});
   const r=$('#res');if(r)r.onclick=()=>{for(const k in cart)delete cart[k];cartUI(true)};const t=$('#toc');if(t)t.onclick=()=>{openBox(false);go(3)}}
 function openBox(o){box.classList.toggle('open',o);bb.setAttribute('aria-expanded',o);if(o){closePins();cartUI()}}
